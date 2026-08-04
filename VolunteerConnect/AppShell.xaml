@@ -3,12 +3,28 @@
     x:Class="VolunteerConnect.AppShell"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-    xmlns:local="clr-namespace:VolunteerConnect"
+    xmlns:views="clr-namespace:VolunteerConnect.Views"
     Title="VolunteerConnect">
 
     <ShellContent
         Title="Home"
-        ContentTemplate="{DataTemplate local:MainPage}"
-        Route="MainPage" />
+        ContentTemplate="{DataTemplate views:HomePage}"
+        Route="HomePage" />
+    <ShellContent
+        Title="My Registrations"
+        ContentTemplate="{DataTemplate views:MyRegistrationsPage}"
+        Route="MyRegistrationsPage" />
+    <ShellContent
+        Title="Opportunities"
+        ContentTemplate="{DataTemplate views:OpportunitiesPage}"
+        Route="OpportunitiesPage" />
+    <ShellContent
+        Title="Privacy"
+        ContentTemplate="{DataTemplate views:PrivacyInfoPage}"
+        Route="PrivacyInfoPage" />
+    <ShellContent
+        Title="Registration"
+        ContentTemplate="{DataTemplate views:RegistrationPage}"
+        Route="RegistrationPage" />
 
 </Shell>

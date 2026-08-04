@@ -5,6 +5,10 @@
         public AppShell()
         {
             InitializeComponent();
+
+            Routing.RegisterRoute(
+                nameof(Views.OpportunityDetailPage),
+                typeof(Views.OpportunityDetailPage));
         }
     }
 }
