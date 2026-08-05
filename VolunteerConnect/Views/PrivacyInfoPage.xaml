@@ -1,12 +1,31 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
-             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             x:Class="VolunteerConnect.Views.PrivacyInfoPage"
-             Title="PrivacyInfoPage">
-    <VerticalStackLayout>
-        <Label 
-            Text="Welcome to .NET MAUI!"
-            VerticalOptions="Center" 
-            HorizontalOptions="Center" />
-    </VerticalStackLayout>
+<ContentPage
+    x:Class="VolunteerConnect.Views.PrivacyInfoPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    Title="Privacy">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="20" Spacing="12">
+            <Label Text="Privacy information" FontSize="28" FontAttributes="Bold" />
+
+            <Label Text="What information is collected?" FontSize="18" FontAttributes="Bold" />
+            <Label Text="The registration form collects a preferred name, email address or phone number, availability, an optional note, and privacy consent." />
+
+            <Label Text="Why is it collected?" FontSize="18" FontAttributes="Bold" />
+            <Label Text="It is used to identify and manage a volunteer's interest in the selected opportunity." />
+
+            <Label Text="How is it used?" FontSize="18" FontAttributes="Bold" />
+            <Label Text="The information is shown only on the My registrations page in this prototype." />
+
+            <Label Text="Where is it stored?" FontSize="18" FontAttributes="Bold" />
+            <Label Text="This version has no database. Information is kept locally in memory while the app is open and is cleared when the app closes." />
+
+            <Label Text="How can it be corrected?" FontSize="18" FontAttributes="Bold" />
+            <Label Text="Open My registrations and choose View / update to change the information." />
+
+            <Label Text="How can it be deleted?" FontSize="18" FontAttributes="Bold" />
+            <Label Text="Open My registrations and choose Remove. No information is sent to a server." />
+        </VerticalStackLayout>
+    </ScrollView>
 </ContentPage>

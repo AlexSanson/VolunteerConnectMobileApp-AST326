@@ -1,12 +1,47 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
-             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             x:Class="VolunteerConnect.Views.MyRegistrationsPage"
-             Title="MyRegistrationsPage">
-    <VerticalStackLayout>
-        <Label 
-            Text="Welcome to .NET MAUI!"
-            VerticalOptions="Center" 
-            HorizontalOptions="Center" />
-    </VerticalStackLayout>
+<ContentPage
+    x:Class="VolunteerConnect.Views.MyRegistrationsPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:local="clr-namespace:VolunteerConnect"
+    Title="My registrations">
+
+    <Grid Padding="20" RowDefinitions="Auto,*" RowSpacing="10">
+        <Label Text="My registrations" FontSize="28" FontAttributes="Bold" />
+
+        <CollectionView Grid.Row="1" x:Name="RegistrationsCollection" SelectionMode="None">
+            <CollectionView.EmptyView>
+                <VerticalStackLayout Margin="10,30" Spacing="10">
+                    <Label Text="No registrations yet." HorizontalTextAlignment="Center" />
+                    <Button Text="Browse opportunities" Clicked="OnBrowseClicked" />
+                </VerticalStackLayout>
+            </CollectionView.EmptyView>
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="local:RegistrationItem">
+                    <Border Padding="15" Margin="0,0,0,10" StrokeShape="RoundRectangle 10">
+                        <VerticalStackLayout Spacing="5">
+                            <Label Text="{Binding OpportunityTitle}" FontSize="18" FontAttributes="Bold" />
+                            <Label Text="{Binding PreferredName, StringFormat='Name: {0}'}" />
+                            <Label Text="{Binding ContactDetail, StringFormat='Contact: {0}'}" />
+                            <Label Text="{Binding Availability, StringFormat='Availability: {0}'}" />
+                            <Label Text="{Binding Note, StringFormat='Note: {0}'}" />
+                            <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                                <Button Text="Opportunity"
+                                        CommandParameter="{Binding OpportunityId}"
+                                        Clicked="OnOpportunityClicked" />
+                                <Button Grid.Column="1"
+                                        Text="View / update"
+                                        CommandParameter="{Binding Id}"
+                                        Clicked="OnUpdateClicked" />
+                            </Grid>
+                            <Button Text="Remove"
+                                    BackgroundColor="#B3261E"
+                                    CommandParameter="{Binding Id}"
+                                    Clicked="OnRemoveClicked" />
+                        </VerticalStackLayout>
+                    </Border>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+    </Grid>
 </ContentPage>

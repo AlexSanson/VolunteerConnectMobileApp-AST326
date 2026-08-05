@@ -1,12 +1,41 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
-             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             x:Class="VolunteerConnect.Views.RegistrationPage"
-             Title="RegistrationPage">
-    <VerticalStackLayout>
-        <Label 
-            Text="Welcome to .NET MAUI!"
-            VerticalOptions="Center" 
-            HorizontalOptions="Center" />
-    </VerticalStackLayout>
+<ContentPage
+    x:Class="VolunteerConnect.Views.RegistrationPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    Title="Register interest">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="20" Spacing="10">
+            <Label x:Name="PageTitleLabel" Text="Register interest" FontSize="28" FontAttributes="Bold" />
+
+            <Border Padding="12" StrokeShape="RoundRectangle 10" BackgroundColor="#F0ECFA">
+                <VerticalStackLayout>
+                    <Label Text="Selected opportunity" FontSize="12" />
+                    <Label x:Name="OpportunityTitleLabel" FontSize="18" FontAttributes="Bold" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Label Text="Preferred name *" />
+            <Entry x:Name="NameEntry" Placeholder="Preferred name" />
+
+            <Label Text="Email address or phone number *" />
+            <Entry x:Name="ContactEntry" Placeholder="Contact information" />
+
+            <Label Text="Availability *" />
+            <Entry x:Name="AvailabilityEntry" Placeholder="When are you available?" />
+
+            <Label Text="Optional note" />
+            <Editor x:Name="NoteEditor" Placeholder="Add a note" HeightRequest="90" />
+
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                <CheckBox x:Name="ConsentCheckBox" />
+                <Label Grid.Column="1"
+                       Text="I consent to my information being stored by this app. *"
+                       VerticalOptions="Center" />
+            </Grid>
+
+            <Button x:Name="SaveButton" Text="Save registration" Clicked="OnSaveClicked" />
+        </VerticalStackLayout>
+    </ScrollView>
 </ContentPage>
