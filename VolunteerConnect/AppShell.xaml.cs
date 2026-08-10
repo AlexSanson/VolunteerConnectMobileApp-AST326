@@ -12,6 +12,9 @@
             Routing.RegisterRoute(
                 nameof(Views.RegistrationPage),
                 typeof(Views.RegistrationPage));
+            Routing.RegisterRoute(
+                nameof(Views.OpportunityFormPage),
+                typeof(Views.OpportunityFormPage));
         }
     }
 }

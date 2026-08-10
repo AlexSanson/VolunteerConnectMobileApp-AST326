@@ -1,40 +1,55 @@
 using System.Net.Mail;
+using VolunteerConnect.Models;
 
 namespace VolunteerConnect.Views;
 
 public partial class RegistrationPage : ContentPage, IQueryAttributable
 {
-    private OpportunityItem? _opportunity;
-    private RegistrationItem? _registration;
+    private VolunteerOpportunities? _opportunity;
+    private VolunteerRegistration? _registration;
 
     public RegistrationPage()
     {
         InitializeComponent();
     }
 
-    public void ApplyQueryAttributes(IDictionary<string, object> query)
+    public async void ApplyQueryAttributes(IDictionary<string, object> query)
     {
-        if (TryReadId(query, "registrationId", out var registrationId))
+        SaveButton.IsEnabled = false;
+
+        try
         {
-            _registration = SampleContent.GetRegistration(registrationId);
-            if (_registration is not null)
+            if (TryReadId(query, "registrationId", out var registrationId))
             {
-                _opportunity = SampleContent.GetOpportunity(_registration.OpportunityId);
+                _registration = await App.DataService.GetRegistrationAsync(registrationId);
+                if (_registration is null)
+                {
+                    await DisplayAlert("Not found", "This registration no longer exists.", "OK");
+                    await Shell.Current.GoToAsync("//MyRegistrationsPage");
+                    return;
+                }
+
+                _opportunity = await App.DataService.GetOpportunityAsync(_registration.OpportunityId);
                 PageTitleLabel.Text = "Update registration";
                 SaveButton.Text = "Update registration";
-                NameEntry.Text = _registration.PreferredName;
-                ContactEntry.Text = _registration.ContactDetail;
+                PreferredNameEntry.Text = _registration.PreferredName;
+                ContactDetailEntry.Text = _registration.ContactDetail;
                 AvailabilityEntry.Text = _registration.Availability;
-                NoteEditor.Text = _registration.Note;
-                ConsentCheckBox.IsChecked = _registration.PrivacyConsent;
+                NotesEditor.Text = _registration.Notes;
+                ConsentGivenCheckBox.IsChecked = _registration.ConsentGiven;
             }
-        }
-        else if (TryReadId(query, "opportunityId", out var opportunityId))
-        {
-            _opportunity = SampleContent.GetOpportunity(opportunityId);
-        }
+            else if (TryReadId(query, "opportunityId", out var opportunityId))
+            {
+                _opportunity = await App.DataService.GetOpportunityAsync(opportunityId);
+            }
 
-        OpportunityTitleLabel.Text = _opportunity?.Title ?? "Opportunity";
+            OpportunityTitleLabel.Text = _opportunity?.Title ?? "Opportunity not found";
+            SaveButton.IsEnabled = _opportunity is not null;
+        }
+        catch (Exception exception)
+        {
+            await DisplayAlert("Unable to load", exception.Message, "OK");
+        }
     }
 
     private async void OnSaveClicked(object sender, EventArgs e)
@@ -46,20 +61,29 @@ public partial class RegistrationPage : ContentPage, IQueryAttributable
             return;
         }
 
-        var registration = _registration ?? new RegistrationItem
+        var registration = _registration ?? new VolunteerRegistration
         {
             OpportunityId = _opportunity!.Id
         };
 
-        registration.PreferredName = NameEntry.Text!.Trim();
-        registration.ContactDetail = ContactEntry.Text!.Trim();
+        registration.PreferredName = PreferredNameEntry.Text!.Trim();
+        registration.ContactDetail = ContactDetailEntry.Text!.Trim();
         registration.Availability = AvailabilityEntry.Text!.Trim();
-        registration.Note = NoteEditor.Text?.Trim() ?? string.Empty;
-        registration.PrivacyConsent = ConsentCheckBox.IsChecked;
+        registration.Notes = NotesEditor.Text?.Trim() ?? string.Empty;
+        registration.ConsentGiven = ConsentGivenCheckBox.IsChecked;
 
-        SampleContent.SaveRegistration(registration);
-        await DisplayAlert("Saved", "The registration is available while the app remains open.", "OK");
-        await Shell.Current.GoToAsync("//MyRegistrationsPage");
+        try
+        {
+            SaveButton.IsEnabled = false;
+            await App.DataService.SaveRegistrationAsync(registration);
+            await DisplayAlert("Saved", "Your registration has been saved on this device.", "OK");
+            await Shell.Current.GoToAsync("//MyRegistrationsPage");
+        }
+        catch (Exception exception)
+        {
+            SaveButton.IsEnabled = true;
+            await DisplayAlert("Unable to save", exception.Message, "OK");
+        }
     }
 
     private string? ValidateForm()
@@ -69,12 +93,12 @@ public partial class RegistrationPage : ContentPage, IQueryAttributable
             return "Select an opportunity first.";
         }
 
-        if (string.IsNullOrWhiteSpace(NameEntry.Text))
+        if (string.IsNullOrWhiteSpace(PreferredNameEntry.Text))
         {
             return "Enter your preferred name.";
         }
 
-        var contact = ContactEntry.Text?.Trim() ?? string.Empty;
+        var contact = ContactDetailEntry.Text?.Trim() ?? string.Empty;
         var digitCount = contact.Count(char.IsDigit);
         if (!MailAddress.TryCreate(contact, out _) && digitCount < 7)
         {
@@ -86,7 +110,7 @@ public partial class RegistrationPage : ContentPage, IQueryAttributable
             return "Enter your availability.";
         }
 
-        if (!ConsentCheckBox.IsChecked)
+        if (!ConsentGivenCheckBox.IsChecked)
         {
             return "Privacy consent is required.";
         }

@@ -3,8 +3,8 @@
     x:Class="VolunteerConnect.Views.HomePage"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-    xmlns:local="clr-namespace:VolunteerConnect"
-    x:DataType="local:OpportunityItem"
+    xmlns:models="clr-namespace:VolunteerConnect.Models"
+    x:DataType="models:VolunteerOpportunities"
     Title="Home">
 
     <ScrollView>
@@ -22,11 +22,22 @@
             <Label Text="Featured opportunity" FontSize="20" FontAttributes="Bold" />
             <Border x:Name="FeaturedCard" Padding="15" StrokeShape="RoundRectangle 10">
                 <VerticalStackLayout Spacing="6">
-                    <Label Text="{Binding Icon}" FontSize="28" />
+                    <Image Source="{Binding ImageName}"
+                           HeightRequest="180"
+                           Aspect="AspectFill">
+                        <Image.Triggers>
+                            <DataTrigger TargetType="Image" Binding="{Binding ImageName}" Value="">
+                                <Setter Property="IsVisible" Value="False" />
+                            </DataTrigger>
+                            <DataTrigger TargetType="Image" Binding="{Binding ImageName}" Value="{x:Null}">
+                                <Setter Property="IsVisible" Value="False" />
+                            </DataTrigger>
+                        </Image.Triggers>
+                    </Image>
                     <Label Text="{Binding Title}" FontSize="18" FontAttributes="Bold" />
                     <Label Text="{Binding Category}" TextColor="{StaticResource Primary}" />
-                    <Label Text="{Binding ShortDescription}" />
-                    <Label Text="{Binding DateText, StringFormat='Date: {0}'}" />
+                    <Label Text="{Binding Description}" />
+                    <Label Text="{Binding Date, StringFormat='Date: {0:ddd, d MMM yyyy}'}" />
                     <Label Text="{Binding Location, StringFormat='Location: {0}'}" />
                     <Button Text="View details" CommandParameter="{Binding Id}" Clicked="OnDetailsClicked" />
                 </VerticalStackLayout>

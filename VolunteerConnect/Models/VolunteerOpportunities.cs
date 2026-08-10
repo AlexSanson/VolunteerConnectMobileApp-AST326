@@ -1,28 +1,30 @@
-﻿using SQLite;
-namespace VolunteerConnect.Models
-{
-    [Table("VolunteerOpportunities")]
-    class VolunteerOpportunities
-    {
-        [PrimaryKey, AutoIncrement]
-        public int Id { get; set; }
-        public int OpportunityId { get; set; }
-        public string PreferredName { get; set; }
-        public string ContactDetail { get; set; }
-        public string Availability { get; set; }
-        public string Notes { get; set; }
-        public bool ConsentGiven { get; set; }
-        public DateTime RegistrationDate { get; set; }
-    }
-}
+using SQLite;
 
-/*
-Id
-OpportunityId
-PreferredName
-ContactDetail
-Availability
-Notes
-ConsentGiven
-RegistrationDate
- */ 
+namespace VolunteerConnect.Models;
+
+[Table("VolunteerOpportunities")]
+public class VolunteerOpportunities
+{
+    [PrimaryKey, AutoIncrement]
+    public int Id { get; set; }
+
+    public string Title { get; set; } = string.Empty;
+
+    public string Category { get; set; } = string.Empty;
+
+    public DateTime Date { get; set; }
+
+    public TimeSpan Time { get; set; }
+
+    public string Location { get; set; } = string.Empty;
+
+    public string Description { get; set; } = string.Empty;
+
+    public string Requirements { get; set; } = string.Empty;
+
+    public int AvailablePlaces { get; set; }
+
+    public string ImageName { get; set; } = string.Empty;
+
+    public bool IsAvailable { get; set; }
+}

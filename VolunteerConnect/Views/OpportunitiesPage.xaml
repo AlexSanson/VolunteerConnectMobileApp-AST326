@@ -3,35 +3,62 @@
     x:Class="VolunteerConnect.Views.OpportunitiesPage"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-    xmlns:local="clr-namespace:VolunteerConnect"
+    xmlns:models="clr-namespace:VolunteerConnect.Models"
     Title="Opportunities">
 
-    <Grid Padding="20" RowDefinitions="Auto,Auto,*" RowSpacing="10">
+    <Grid Padding="20" RowDefinitions="Auto,Auto,Auto,*" RowSpacing="10">
         <Label Text="Volunteer opportunities" FontSize="28" FontAttributes="Bold" />
-        <SearchBar Grid.Row="1"
-                   Placeholder="Search by title"
+        <Button Grid.Row="1"
+                Text="Add opportunity"
+                HorizontalOptions="Start"
+                Clicked="OnAddClicked" />
+        <SearchBar Grid.Row="2"
+                   x:Name="OpportunitySearchBar"
+                   Placeholder="Search by title or category"
                    TextChanged="OnSearchChanged" />
 
-        <CollectionView Grid.Row="2" x:Name="OpportunitiesCollection" SelectionMode="None">
+        <CollectionView Grid.Row="3" x:Name="OpportunitiesCollection" SelectionMode="None">
             <CollectionView.EmptyView>
                 <Label Text="No matching opportunities." Margin="10,30" HorizontalTextAlignment="Center" />
             </CollectionView.EmptyView>
             <CollectionView.ItemTemplate>
-                <DataTemplate x:DataType="local:OpportunityItem">
+                <DataTemplate x:DataType="models:VolunteerOpportunities">
                     <Border Padding="15" Margin="0,0,0,10" StrokeShape="RoundRectangle 10">
                         <VerticalStackLayout Spacing="5">
-                            <Label Text="{Binding Icon}" FontSize="25" />
+                            <Image Source="{Binding ImageName}"
+                                   HeightRequest="160"
+                                   Aspect="AspectFill">
+                                <Image.Triggers>
+                                    <DataTrigger TargetType="Image" Binding="{Binding ImageName}" Value="">
+                                        <Setter Property="IsVisible" Value="False" />
+                                    </DataTrigger>
+                                    <DataTrigger TargetType="Image" Binding="{Binding ImageName}" Value="{x:Null}">
+                                        <Setter Property="IsVisible" Value="False" />
+                                    </DataTrigger>
+                                </Image.Triggers>
+                            </Image>
                             <Label Text="{Binding Title}" FontSize="18" FontAttributes="Bold" />
                             <Label Text="{Binding Category}" TextColor="{StaticResource Primary}" />
-                            <Label Text="{Binding DateText, StringFormat='Date: {0}'}" />
-                            <Label Text="{Binding TimeText, StringFormat='Time: {0}'}" />
+                            <Label Text="{Binding Date, StringFormat='Date: {0:ddd, d MMM yyyy}'}" />
+                            <Label Text="{Binding Time, StringFormat='Time: {0}'}" />
                             <Label Text="{Binding Location, StringFormat='Location: {0}'}" />
-                            <Label Text="{Binding ShortDescription}" />
-                            <Label Text="{Binding PlacesText}" />
-                            <Label Text="{Binding StatusText}" FontAttributes="Bold" />
-                            <Button Text="View details"
+                            <Label Text="{Binding Description}" />
+                            <Label Text="{Binding AvailablePlaces, StringFormat='Places available: {0}'}" />
+                            <Label Text="{Binding IsAvailable, StringFormat='Open for registrations: {0}'}"
+                                   FontAttributes="Bold" />
+                            <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                                <Button Text="View details"
+                                        CommandParameter="{Binding Id}"
+                                        Clicked="OnDetailsClicked" />
+                                <Button Grid.Column="1"
+                                        Text="Edit"
+                                        CommandParameter="{Binding Id}"
+                                        Clicked="OnEditClicked" />
+                            </Grid>
+                            <Button Text="Delete"
+                                    BackgroundColor="#B3261E"
                                     CommandParameter="{Binding Id}"
-                                    Clicked="OnDetailsClicked" />
+                                    Clicked="OnDeleteClicked" />
                         </VerticalStackLayout>
                     </Border>
                 </DataTemplate>

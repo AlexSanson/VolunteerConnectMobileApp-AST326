@@ -17,19 +17,19 @@
             </Border>
 
             <Label Text="Preferred name *" />
-            <Entry x:Name="NameEntry" Placeholder="Preferred name" />
+            <Entry x:Name="PreferredNameEntry" Placeholder="Preferred name" />
 
             <Label Text="Email address or phone number *" />
-            <Entry x:Name="ContactEntry" Placeholder="Contact information" />
+            <Entry x:Name="ContactDetailEntry" Placeholder="Contact information" />
 
             <Label Text="Availability *" />
             <Entry x:Name="AvailabilityEntry" Placeholder="When are you available?" />
 
             <Label Text="Optional note" />
-            <Editor x:Name="NoteEditor" Placeholder="Add a note" HeightRequest="90" />
+            <Editor x:Name="NotesEditor" Placeholder="Add a note" HeightRequest="90" />
 
             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
-                <CheckBox x:Name="ConsentCheckBox" />
+                <CheckBox x:Name="ConsentGivenCheckBox" />
                 <Label Grid.Column="1"
                        Text="I consent to my information being stored by this app. *"
                        VerticalOptions="Center" />

@@ -7,11 +7,22 @@ public partial class MyRegistrationsPage : ContentPage
         InitializeComponent();
     }
 
-    protected override void OnAppearing()
+    protected override async void OnAppearing()
     {
         base.OnAppearing();
-        RegistrationsCollection.ItemsSource = null;
-        RegistrationsCollection.ItemsSource = SampleContent.Registrations;
+        await LoadRegistrationsAsync();
+    }
+
+    private async Task LoadRegistrationsAsync()
+    {
+        try
+        {
+            RegistrationsCollection.ItemsSource = await App.DataService.GetRegistrationsAsync();
+        }
+        catch (Exception exception)
+        {
+            await DisplayAlert("Unable to load", exception.Message, "OK");
+        }
     }
 
     private async void OnBrowseClicked(object sender, EventArgs e)
@@ -44,11 +55,23 @@ public partial class MyRegistrationsPage : ContentPage
             return;
         }
 
-        var registration = SampleContent.GetRegistration(registrationId);
-        if (registration is not null &&
-            await DisplayAlert("Remove registration?", "This removes it from memory.", "Remove", "Cancel"))
+        if (!await DisplayAlert(
+                "Remove registration?",
+                "This permanently removes the registration from this device.",
+                "Remove",
+                "Cancel"))
         {
-            SampleContent.DeleteRegistration(registration);
+            return;
+        }
+
+        try
+        {
+            await App.DataService.DeleteRegistrationAsync(registrationId);
+            await LoadRegistrationsAsync();
+        }
+        catch (Exception exception)
+        {
+            await DisplayAlert("Unable to remove", exception.Message, "OK");
         }
     }
 }
