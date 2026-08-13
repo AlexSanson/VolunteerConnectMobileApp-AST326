@@ -88,29 +88,44 @@ public partial class RegistrationPage : ContentPage, IQueryAttributable
 
     private string? ValidateForm()
     {
-        if (_opportunity is null)
+        return ValidateRegistration(
+            _opportunity,
+            PreferredNameEntry.Text,
+            ContactDetailEntry.Text,
+            AvailabilityEntry.Text,
+            ConsentGivenCheckBox.IsChecked);
+    }
+
+    internal static string? ValidateRegistration(
+        VolunteerOpportunities? opportunity,
+        string? preferredName,
+        string? contactDetail,
+        string? availability,
+        bool consentGiven)
+    {
+        if (opportunity is null)
         {
             return "Select an opportunity first.";
         }
 
-        if (string.IsNullOrWhiteSpace(PreferredNameEntry.Text))
+        if (string.IsNullOrWhiteSpace(preferredName))
         {
             return "Enter your preferred name.";
         }
 
-        var contact = ContactDetailEntry.Text?.Trim() ?? string.Empty;
+        var contact = contactDetail?.Trim() ?? string.Empty;
         var digitCount = contact.Count(char.IsDigit);
         if (!MailAddress.TryCreate(contact, out _) && digitCount < 7)
         {
             return "Enter a valid email address or phone number.";
         }
 
-        if (string.IsNullOrWhiteSpace(AvailabilityEntry.Text))
+        if (string.IsNullOrWhiteSpace(availability))
         {
             return "Enter your availability.";
         }
 
-        if (!ConsentGivenCheckBox.IsChecked)
+        if (!consentGiven)
         {
             return "Privacy consent is required.";
         }

@@ -95,38 +95,57 @@ public partial class OpportunityFormPage : ContentPage, IQueryAttributable
 
     private string? ValidateForm()
     {
-        if (string.IsNullOrWhiteSpace(TitleEntry.Text))
+        return ValidateOpportunity(
+            TitleEntry.Text,
+            CategoryEntry.Text,
+            LocationEntry.Text,
+            DescriptionEditor.Text,
+            RequirementsEditor.Text,
+            AvailablePlacesEntry.Text,
+            ImageNameEntry.Text);
+    }
+
+    internal static string? ValidateOpportunity(
+        string? title,
+        string? category,
+        string? location,
+        string? description,
+        string? requirements,
+        string? availablePlacesText,
+        string? imageNameText)
+    {
+        if (string.IsNullOrWhiteSpace(title))
         {
             return "Enter a title.";
         }
 
-        if (string.IsNullOrWhiteSpace(CategoryEntry.Text))
+        if (string.IsNullOrWhiteSpace(category))
         {
             return "Enter a category.";
         }
 
-        if (string.IsNullOrWhiteSpace(LocationEntry.Text))
+        if (string.IsNullOrWhiteSpace(location))
         {
             return "Enter a location.";
         }
 
-        if (string.IsNullOrWhiteSpace(DescriptionEditor.Text))
+        if (string.IsNullOrWhiteSpace(description))
         {
             return "Enter a description.";
         }
 
-        if (string.IsNullOrWhiteSpace(RequirementsEditor.Text))
+        if (string.IsNullOrWhiteSpace(requirements))
         {
             return "Enter the volunteer requirements.";
         }
 
-        if (!int.TryParse(AvailablePlacesEntry.Text, out var availablePlaces) ||
+        if (!int.TryParse(availablePlacesText, out var availablePlaces) ||
             availablePlaces < 0)
         {
             return "Available places must be zero or more.";
         }
 
-        var imageName = ImageNameEntry.Text?.Trim() ?? string.Empty;
+        var imageName = imageNameText?.Trim() ?? string.Empty;
         if (imageName.StartsWith("http", StringComparison.OrdinalIgnoreCase) &&
             (!Uri.TryCreate(imageName, UriKind.Absolute, out var imageUri) ||
              (imageUri.Scheme != Uri.UriSchemeHttp &&

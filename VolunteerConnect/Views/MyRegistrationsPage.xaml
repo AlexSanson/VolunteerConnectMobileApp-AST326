@@ -13,7 +13,7 @@
             <CollectionView.EmptyView>
                 <VerticalStackLayout Margin="10,30" Spacing="10">
                     <Label Text="No registrations yet." HorizontalTextAlignment="Center" />
-                    <Button Text="Browse opportunities" Clicked="OnBrowseClicked" />
+                    <Button Text="Brwowse opportunities" Clicked="OnBrowseClicked" />
                 </VerticalStackLayout>
             </CollectionView.EmptyView>
             <CollectionView.ItemTemplate>

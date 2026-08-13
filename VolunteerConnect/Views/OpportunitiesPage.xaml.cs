@@ -59,40 +59,4 @@ public partial class OpportunitiesPage : ContentPage
         }
     }
 
-    private async void OnEditClicked(object sender, EventArgs e)
-    {
-        if (sender is Button { CommandParameter: int opportunityId })
-        {
-            await Shell.Current.GoToAsync(
-                $"{nameof(OpportunityFormPage)}?opportunityId={opportunityId}");
-        }
-    }
-
-    private async void OnDeleteClicked(object sender, EventArgs e)
-    {
-        if (sender is not Button { CommandParameter: int opportunityId })
-        {
-            return;
-        }
-
-        var shouldDelete = await DisplayAlert(
-            "Delete opportunity?",
-            "This also deletes registrations linked to this opportunity.",
-            "Delete",
-            "Cancel");
-        if (!shouldDelete)
-        {
-            return;
-        }
-
-        try
-        {
-            await App.DataService.DeleteOpportunityAsync(opportunityId);
-            await LoadOpportunitiesAsync();
-        }
-        catch (Exception exception)
-        {
-            await DisplayAlert("Unable to delete", exception.Message, "OK");
-        }
-    }
 }

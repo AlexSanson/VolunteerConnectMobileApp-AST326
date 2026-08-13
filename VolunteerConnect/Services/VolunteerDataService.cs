@@ -3,7 +3,7 @@ using VolunteerConnect.Models;
 
 namespace VolunteerConnect.Services;
 
-public sealed class VolunteerDataService
+public sealed class VolunteerDataService : IAsyncDisposable
 {
     private const string DatabaseFilename = "VolunteerConnect.db3";
 
@@ -12,9 +12,13 @@ public sealed class VolunteerDataService
     private bool _isInitialized;
 
     public VolunteerDataService()
+        : this(Path.Combine(FileSystem.AppDataDirectory, DatabaseFilename))
     {
-        var databasePath = Path.Combine(FileSystem.AppDataDirectory, DatabaseFilename);
+    }
 
+    public VolunteerDataService(string databasePath)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(databasePath);
         _database = new SQLiteAsyncConnection(
             databasePath,
             SQLiteOpenFlags.ReadWrite |
@@ -105,6 +109,12 @@ public sealed class VolunteerDataService
     {
         await InitializeAsync();
 
+        if (!registration.ConsentGiven)
+        {
+            throw new InvalidOperationException(
+                "Privacy consent is required before a registration can be saved.");
+        }
+
         var rowsAffected = 0;
         await _database.RunInTransactionAsync(connection =>
         {
@@ -180,6 +190,12 @@ public sealed class VolunteerDataService
         });
 
         return rowsAffected;
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await _database.CloseAsync();
+        _initializationLock.Dispose();
     }
 
     private static void EnsureOpportunityHasCapacity(

@@ -46,19 +46,9 @@
                             <Label Text="{Binding AvailablePlaces, StringFormat='Places available: {0}'}" />
                             <Label Text="{Binding IsAvailable, StringFormat='Open for registrations: {0}'}"
                                    FontAttributes="Bold" />
-                            <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
-                                <Button Text="View details"
-                                        CommandParameter="{Binding Id}"
-                                        Clicked="OnDetailsClicked" />
-                                <Button Grid.Column="1"
-                                        Text="Edit"
-                                        CommandParameter="{Binding Id}"
-                                        Clicked="OnEditClicked" />
-                            </Grid>
-                            <Button Text="Delete"
-                                    BackgroundColor="#B3261E"
+                            <Button Text="View details"
                                     CommandParameter="{Binding Id}"
-                                    Clicked="OnDeleteClicked" />
+                                    Clicked="OnDetailsClicked" />
                         </VerticalStackLayout>
                     </Border>
                 </DataTemplate>

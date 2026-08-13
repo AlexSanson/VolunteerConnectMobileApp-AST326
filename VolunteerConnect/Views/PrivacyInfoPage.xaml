@@ -19,7 +19,7 @@
             <Label Text="The information is shown only on the My registrations page in this prototype." />
 
             <Label Text="Where is it stored?" FontSize="18" FontAttributes="Bold" />
-            <Label Text="This version has no database. Information is kept locally in memory while the app is open and is cleared when the app closes." />
+            <Label Text="Information is stored in a local SQLite database on this device and remains there when the app closes. It is not sent to a server." />
 
             <Label Text="How can it be corrected?" FontSize="18" FontAttributes="Bold" />
             <Label Text="Open My registrations and choose View / update to change the information." />
