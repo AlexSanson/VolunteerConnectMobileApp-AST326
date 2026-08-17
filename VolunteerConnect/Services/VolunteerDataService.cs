@@ -44,6 +44,7 @@ public sealed class VolunteerDataService : IAsyncDisposable
             await SwitchLegacyTablesAsync();
             await _database.CreateTableAsync<VolunteerOpportunities>();
             await _database.CreateTableAsync<VolunteerRegistration>();
+            await SeedOpportunitiesAsync();
             _isInitialized = true;
         }
         finally
@@ -66,27 +67,6 @@ public sealed class VolunteerDataService : IAsyncDisposable
         return await _database.Table<VolunteerOpportunities>()
             .Where(opportunity => opportunity.Id == id)
             .FirstOrDefaultAsync();
-    }
-
-    public async Task<int> SaveOpportunityAsync(VolunteerOpportunities opportunity)
-    {
-        await InitializeAsync();
-        return opportunity.Id == 0
-            ? await _database.InsertAsync(opportunity)
-            : await _database.UpdateAsync(opportunity);
-    }
-
-    public async Task DeleteOpportunityAsync(int id)
-    {
-        await InitializeAsync();
-
-        await _database.RunInTransactionAsync(connection =>
-        {
-            connection.Execute(
-                "DELETE FROM VolunteerRegistrations WHERE OpportunityId = ?",
-                id);
-            connection.Delete<VolunteerOpportunities>(id);
-        });
     }
 
     public async Task<List<VolunteerRegistration>> GetRegistrationsAsync()
@@ -212,6 +192,55 @@ public sealed class VolunteerDataService : IAsyncDisposable
             throw new InvalidOperationException(
                 "This volunteer opportunity has no places available.");
         }
+    }
+
+    private async Task SeedOpportunitiesAsync()
+    {
+        await _database.RunInTransactionAsync(connection =>
+        {
+            foreach (var seed in VolunteerOpportunities.SeedData)
+            {
+                var existingOpportunity = connection
+                    .Table<VolunteerOpportunities>()
+                    .FirstOrDefault(opportunity => opportunity.SeedKey == seed.SeedKey)
+                    ?? connection
+                        .Table<VolunteerOpportunities>()
+                        .FirstOrDefault(opportunity => opportunity.Title == seed.Title);
+
+                if (existingOpportunity is null)
+                {
+                    connection.Insert(seed);
+                    continue;
+                }
+
+                var registrationCount = connection
+                    .Table<VolunteerRegistration>()
+                    .Count(registration =>
+                        registration.OpportunityId == existingOpportunity.Id);
+                ApplySeedValues(existingOpportunity, seed, registrationCount);
+                connection.Update(existingOpportunity);
+            }
+        });
+    }
+
+    private static void ApplySeedValues(
+        VolunteerOpportunities opportunity,
+        VolunteerOpportunities seed,
+        int registrationCount)
+    {
+        opportunity.SeedKey = seed.SeedKey;
+        opportunity.Title = seed.Title;
+        opportunity.Category = seed.Category;
+        opportunity.Date = seed.Date;
+        opportunity.Time = seed.Time;
+        opportunity.Location = seed.Location;
+        opportunity.Description = seed.Description;
+        opportunity.Requirements = seed.Requirements;
+        opportunity.AvailablePlaces = Math.Max(
+            seed.AvailablePlaces - registrationCount,
+            0);
+        opportunity.ImageName = seed.ImageName;
+        opportunity.IsAvailable = seed.IsAvailable;
     }
 
     private async Task SwitchLegacyTablesAsync()

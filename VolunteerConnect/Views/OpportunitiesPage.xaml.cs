@@ -45,11 +45,6 @@ public partial class OpportunitiesPage : ContentPage
             .ToList();
     }
 
-    private async void OnAddClicked(object sender, EventArgs e)
-    {
-        await Shell.Current.GoToAsync(nameof(OpportunityFormPage));
-    }
-
     private async void OnDetailsClicked(object sender, EventArgs e)
     {
         if (sender is Button { CommandParameter: int opportunityId })
@@ -58,5 +53,4 @@ public partial class OpportunitiesPage : ContentPage
                 $"{nameof(OpportunityDetailPage)}?opportunityId={opportunityId}");
         }
     }
-
 }

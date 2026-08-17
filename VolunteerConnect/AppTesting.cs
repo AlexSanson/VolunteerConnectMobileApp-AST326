@@ -10,6 +10,7 @@ using OpenQA.Selenium;
 using OpenQA.Selenium.Appium;
 using OpenQA.Selenium.Appium.Android;
 using OpenQA.Selenium.Appium.Windows;
+using SQLite;
 using VolunteerConnect.Models;
 using VolunteerConnect.Services;
 using VolunteerConnect.Views;
@@ -116,83 +117,26 @@ public sealed class RegistrationValidationTests
 }
 
 [TestFixture]
-public sealed class OpportunityValidationTests
+public sealed class OpportunitySeedDataTests
 {
-    private static string? Validate(
-        string? title = "Community garden",
-        string? category = "Environment",
-        string? location = "Town centre",
-        string? description = "Help maintain the garden.",
-        string? requirements = "Closed shoes",
-        string? places = "5",
-        string? imageName = "garden.png")
-    {
-        return OpportunityFormPage.ValidateOpportunity(
-            title,
-            category,
-            location,
-            description,
-            requirements,
-            places,
-            imageName);
-    }
-
     [Test]
-    public void RequiresTitle()
+    public void ContainsCompleteUniqueOpportunities()
     {
-        Assert.That(Validate(title: " "), Is.EqualTo("Enter a title."));
-    }
+        var opportunities = VolunteerOpportunities.SeedData;
 
-    [Test]
-    public void RequiresCategory()
-    {
-        Assert.That(Validate(category: null), Is.EqualTo("Enter a category."));
-    }
-
-    [Test]
-    public void RequiresLocation()
-    {
-        Assert.That(Validate(location: ""), Is.EqualTo("Enter a location."));
-    }
-
-    [Test]
-    public void RequiresDescription()
-    {
-        Assert.That(Validate(description: " "), Is.EqualTo("Enter a description."));
-    }
-
-    [Test]
-    public void RequiresRequirements()
-    {
-        Assert.That(
-            Validate(requirements: null),
-            Is.EqualTo("Enter the volunteer requirements."));
-    }
-
-    [TestCase("")]
-    [TestCase("not a number")]
-    [TestCase("-1")]
-    public void RejectsInvalidPlaces(string places)
-    {
-        Assert.That(
-            Validate(places: places),
-            Is.EqualTo("Available places must be zero or more."));
-    }
-
-    [Test]
-    public void RejectsInvalidImageUrl()
-    {
-        Assert.That(
-            Validate(imageName: "http not-valid"),
-            Is.EqualTo("Enter a valid HTTP or HTTPS image address."));
-    }
-
-    [TestCase("")]
-    [TestCase("garden.png")]
-    [TestCase("https://example.com/garden.png")]
-    public void AcceptsValidImage(string imageName)
-    {
-        Assert.That(Validate(imageName: imageName), Is.Null);
+        Assert.Multiple(() =>
+        {
+            Assert.That(opportunities, Is.Not.Empty);
+            Assert.That(
+                opportunities.Select(opportunity => opportunity.SeedKey),
+                Is.Unique.And.All.Not.Empty);
+            Assert.That(opportunities.Select(opportunity => opportunity.Title), Is.All.Not.Empty);
+            Assert.That(opportunities.Select(opportunity => opportunity.Category), Is.All.Not.Empty);
+            Assert.That(opportunities.Select(opportunity => opportunity.Location), Is.All.Not.Empty);
+            Assert.That(opportunities.Select(opportunity => opportunity.Description), Is.All.Not.Empty);
+            Assert.That(opportunities.Select(opportunity => opportunity.Requirements), Is.All.Not.Empty);
+            Assert.That(opportunities.Select(opportunity => opportunity.AvailablePlaces), Is.All.GreaterThanOrEqualTo(0));
+        });
     }
 }
 
@@ -215,42 +159,109 @@ public sealed class VolunteerDataServiceTests
     }
 
     [Test]
-    public async Task OpportunityCrud()
+    public async Task LoadsSeededOpportunities()
     {
         var service = _database.CreateService();
-        var later = CreateOpportunity("Later event", availablePlaces: 3);
-        later.Date = new DateTime(2030, 6, 20);
-        var earlier = CreateOpportunity("Earlier event", availablePlaces: 2);
-        earlier.Date = new DateTime(2030, 6, 10);
-
-        Assert.That(await service.SaveOpportunityAsync(later), Is.EqualTo(1));
-        Assert.That(await service.SaveOpportunityAsync(earlier), Is.EqualTo(1));
-        Assert.That(later.Id, Is.GreaterThan(0));
-        Assert.That(earlier.Id, Is.GreaterThan(0));
-
         var ordered = await service.GetOpportunitiesAsync();
+        var expected = VolunteerOpportunities.SeedData
+            .OrderBy(opportunity => opportunity.Date)
+            .ToList();
+
         Assert.That(
             ordered.Select(opportunity => opportunity.Title),
-            Is.EqualTo(new[] { "Earlier event", "Later event" }));
-
-        earlier.Location = "Updated location";
-        Assert.That(await service.SaveOpportunityAsync(earlier), Is.EqualTo(1));
+            Is.EqualTo(expected.Select(opportunity => opportunity.Title)));
+        var firstOpportunity = ordered.Single(
+            opportunity => opportunity.SeedKey == expected[0].SeedKey);
         Assert.That(
-            (await service.GetOpportunityAsync(earlier.Id))?.Location,
-            Is.EqualTo("Updated location"));
+            await service.GetOpportunityAsync(firstOpportunity.Id),
+            Has.Property(nameof(VolunteerOpportunities.Title)).EqualTo(expected[0].Title));
+    }
 
-        await service.DeleteOpportunityAsync(later.Id);
-        Assert.That(await service.GetOpportunityAsync(later.Id), Is.Null);
+    [Test]
+    public async Task SynchronizesSeedsWhenOpportunityTableAlreadyHasData()
+    {
+        var seed = VolunteerOpportunities.SeedData[0];
+        seed.SeedKey = string.Empty;
+        seed.ImageName = string.Empty;
+
+        using (var connection = new SQLiteConnection(_database.DatabasePath))
+        {
+            connection.Execute(
+                """
+                CREATE TABLE VolunteerOpportunities (
+                    Id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                    Title VARCHAR,
+                    Category VARCHAR,
+                    Date BIGINT,
+                    Time BIGINT,
+                    Location VARCHAR,
+                    Description VARCHAR,
+                    Requirements VARCHAR,
+                    AvailablePlaces INTEGER,
+                    ImageName VARCHAR,
+                    IsAvailable INTEGER)
+                """);
+            connection.Execute(
+                """
+                INSERT INTO VolunteerOpportunities
+                    (Title, Category, Date, Time, Location, Description,
+                     Requirements, AvailablePlaces, ImageName, IsAvailable)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                "Existing local opportunity",
+                "Community",
+                new DateTime(2029, 1, 1).Ticks,
+                new TimeSpan(9, 0, 0).Ticks,
+                "Town centre",
+                "An opportunity saved before catalog seeding.",
+                "None",
+                2,
+                string.Empty,
+                true);
+            connection.Execute(
+                """
+                INSERT INTO VolunteerOpportunities
+                    (Title, Category, Date, Time, Location, Description,
+                     Requirements, AvailablePlaces, ImageName, IsAvailable)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                seed.Title,
+                seed.Category,
+                seed.Date.Ticks,
+                seed.Time.Ticks,
+                seed.Location,
+                seed.Description,
+                seed.Requirements,
+                seed.AvailablePlaces,
+                seed.ImageName,
+                seed.IsAvailable);
+        }
+
+        var service = _database.CreateService();
+        var opportunities = await service.GetOpportunitiesAsync();
+        var synchronizedSeed = opportunities.Single(
+            opportunity => opportunity.Title == seed.Title);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(
+                opportunities.Select(opportunity => opportunity.SeedKey),
+                Does.Contain(VolunteerOpportunities.SeedData[0].SeedKey));
+            Assert.That(
+                opportunities.Select(opportunity => opportunity.Title),
+                Does.Contain("Existing local opportunity"));
+            Assert.That(
+                synchronizedSeed.ImageName,
+                Is.EqualTo(VolunteerOpportunities.SeedData[0].ImageName));
+        });
     }
 
     [Test]
     public async Task UpdatesRegistrationCapacity()
     {
         var service = _database.CreateService();
-        var firstOpportunity = CreateOpportunity("First", availablePlaces: 2);
-        var secondOpportunity = CreateOpportunity("Second", availablePlaces: 4);
-        await service.SaveOpportunityAsync(firstOpportunity);
-        await service.SaveOpportunityAsync(secondOpportunity);
+        var firstOpportunity = await GetSeededOpportunityAsync(service, 0);
+        var secondOpportunity = await GetSeededOpportunityAsync(service, 1);
 
         var beforeSave = DateTime.UtcNow;
         var registration = CreateRegistration(firstOpportunity.Id, "John Doe");
@@ -264,7 +275,7 @@ public sealed class VolunteerDataServiceTests
         });
         Assert.That(
             (await service.GetOpportunityAsync(firstOpportunity.Id))?.AvailablePlaces,
-            Is.EqualTo(1));
+            Is.EqualTo(firstOpportunity.AvailablePlaces - 1));
 
         registration.OpportunityId = secondOpportunity.Id;
         registration.Availability = "Sunday";
@@ -273,8 +284,12 @@ public sealed class VolunteerDataServiceTests
         var reducedSecondOpportunity = await service.GetOpportunityAsync(secondOpportunity.Id);
         Assert.Multiple(() =>
         {
-            Assert.That(restoredFirstOpportunity?.AvailablePlaces, Is.EqualTo(2));
-            Assert.That(reducedSecondOpportunity?.AvailablePlaces, Is.EqualTo(3));
+            Assert.That(
+                restoredFirstOpportunity?.AvailablePlaces,
+                Is.EqualTo(firstOpportunity.AvailablePlaces));
+            Assert.That(
+                reducedSecondOpportunity?.AvailablePlaces,
+                Is.EqualTo(secondOpportunity.AvailablePlaces - 1));
         });
 
         Assert.That(await service.DeleteRegistrationAsync(registration.Id), Is.EqualTo(1));
@@ -283,7 +298,9 @@ public sealed class VolunteerDataServiceTests
         Assert.Multiple(() =>
         {
             Assert.That(deletedRegistration, Is.Null);
-            Assert.That(restoredSecondOpportunity?.AvailablePlaces, Is.EqualTo(4));
+            Assert.That(
+                restoredSecondOpportunity?.AvailablePlaces,
+                Is.EqualTo(secondOpportunity.AvailablePlaces));
         });
     }
 
@@ -291,15 +308,15 @@ public sealed class VolunteerDataServiceTests
     public async Task RejectsFullOpportunity()
     {
         var service = _database.CreateService();
-        var opportunity = CreateOpportunity("Full event", availablePlaces: 0);
-        await service.SaveOpportunityAsync(opportunity);
+        var opportunity = await GetSeededOpportunityAsync(service, 3);
+        await service.SaveRegistrationAsync(CreateRegistration(opportunity.Id, "First volunteer"));
 
         var exception = Assert.ThrowsAsync<InvalidOperationException>(async () =>
             await service.SaveRegistrationAsync(
                 CreateRegistration(opportunity.Id, "John Doe")));
 
         Assert.That(exception!.Message, Does.Contain("no places available"));
-        Assert.That(await service.GetRegistrationsAsync(), Is.Empty);
+        Assert.That(await service.GetRegistrationsAsync(), Has.Count.EqualTo(1));
         Assert.That(
             (await service.GetOpportunityAsync(opportunity.Id))?.AvailablePlaces,
             Is.Zero);
@@ -321,8 +338,7 @@ public sealed class VolunteerDataServiceTests
     public async Task EnforcesConsent()
     {
         var service = _database.CreateService();
-        var opportunity = CreateOpportunity("Consent event", availablePlaces: 1);
-        await service.SaveOpportunityAsync(opportunity);
+        var opportunity = await GetSeededOpportunityAsync(service, 0);
         var registration = CreateRegistration(opportunity.Id, "John Doe");
         registration.ConsentGiven = false;
 
@@ -333,37 +349,14 @@ public sealed class VolunteerDataServiceTests
         Assert.That(await service.GetRegistrationsAsync(), Is.Empty);
         Assert.That(
             (await service.GetOpportunityAsync(opportunity.Id))?.AvailablePlaces,
-            Is.EqualTo(1));
-    }
-
-    [Test]
-    public async Task CascadesOpportunityDelete()
-    {
-        var service = _database.CreateService();
-        var opportunity = CreateOpportunity("One-off event", availablePlaces: 2);
-        await service.SaveOpportunityAsync(opportunity);
-        var registration = CreateRegistration(opportunity.Id, "John Doe");
-        await service.SaveRegistrationAsync(registration);
-
-        await service.DeleteOpportunityAsync(opportunity.Id);
-        var deletedOpportunity = await service.GetOpportunityAsync(opportunity.Id);
-        var deletedRegistration = await service.GetRegistrationAsync(registration.Id);
-        var remainingRegistrations = await service.GetRegistrationsAsync();
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(deletedOpportunity, Is.Null);
-            Assert.That(deletedRegistration, Is.Null);
-            Assert.That(remainingRegistrations, Is.Empty);
-        });
+            Is.EqualTo(opportunity.AvailablePlaces));
     }
 
     [Test]
     public async Task PersistsAfterReopen()
     {
         var firstService = _database.CreateService();
-        var opportunity = CreateOpportunity("Persistent event", availablePlaces: 2);
-        await firstService.SaveOpportunityAsync(opportunity);
+        var opportunity = await GetSeededOpportunityAsync(firstService, 0);
         var registration = CreateRegistration(opportunity.Id, "John Doe");
         await firstService.SaveRegistrationAsync(registration);
         await _database.CloseAsync(firstService);
@@ -374,8 +367,10 @@ public sealed class VolunteerDataServiceTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(reloadedOpportunity?.Title, Is.EqualTo("Persistent event"));
-            Assert.That(reloadedOpportunity?.AvailablePlaces, Is.EqualTo(1));
+            Assert.That(reloadedOpportunity?.Title, Is.EqualTo(opportunity.Title));
+            Assert.That(
+                reloadedOpportunity?.AvailablePlaces,
+                Is.EqualTo(opportunity.AvailablePlaces - 1));
             Assert.That(reloadedRegistration?.PreferredName, Is.EqualTo("John Doe"));
             Assert.That(reloadedRegistration?.ContactDetail, Is.EqualTo("john@example.com"));
             Assert.That(reloadedRegistration?.ConsentGiven, Is.True);
@@ -386,8 +381,7 @@ public sealed class VolunteerDataServiceTests
     public async Task PreventsOverbooking()
     {
         var service = _database.CreateService();
-        var opportunity = CreateOpportunity("Last place", availablePlaces: 1);
-        await service.SaveOpportunityAsync(opportunity);
+        var opportunity = await GetSeededOpportunityAsync(service, 3);
 
         var attempts = new[]
         {
@@ -421,23 +415,13 @@ public sealed class VolunteerDataServiceTests
         }
     }
 
-    private static VolunteerOpportunities CreateOpportunity(
-        string title,
-        int availablePlaces)
+    private static async Task<VolunteerOpportunities> GetSeededOpportunityAsync(
+        VolunteerDataService service,
+        int seedIndex)
     {
-        return new VolunteerOpportunities
-        {
-            Title = title,
-            Category = "Community",
-            Date = new DateTime(2030, 6, 15),
-            Time = new TimeSpan(9, 30, 0),
-            Location = "Town centre",
-            Description = "Help the local community.",
-            Requirements = "No experience required.",
-            AvailablePlaces = availablePlaces,
-            ImageName = string.Empty,
-            IsAvailable = true
-        };
+        var seedKey = VolunteerOpportunities.SeedData[seedIndex].SeedKey;
+        return (await service.GetOpportunitiesAsync()).Single(
+            opportunity => opportunity.SeedKey == seedKey);
     }
 
     private static VolunteerRegistration CreateRegistration(
@@ -482,7 +466,7 @@ public sealed class NavigationContractTests
     }
 
     [Test]
-    public void RegistersFormRoutes()
+    public void RegistersDetailAndRegistrationRoutes()
     {
         var source = TestPaths.Read("VolunteerConnect", "AppShell.xaml.cs");
 
@@ -490,7 +474,7 @@ public sealed class NavigationContractTests
         {
             Assert.That(source, Does.Contain("nameof(Views.OpportunityDetailPage)"));
             Assert.That(source, Does.Contain("nameof(Views.RegistrationPage)"));
-            Assert.That(source, Does.Contain("nameof(Views.OpportunityFormPage)"));
+            Assert.That(source, Does.Not.Contain("OpportunityFormPage"));
         });
     }
 
@@ -519,13 +503,37 @@ public sealed class NavigationContractTests
         {
             Assert.That(home, Does.Contain("//OpportunitiesPage"));
             Assert.That(home, Does.Contain("nameof(OpportunityDetailPage)"));
-            Assert.That(opportunities, Does.Contain("nameof(OpportunityFormPage)"));
             Assert.That(opportunities, Does.Contain("nameof(OpportunityDetailPage)"));
             Assert.That(details, Does.Contain("nameof(RegistrationPage)"));
-            Assert.That(details, Does.Contain("nameof(OpportunityFormPage)"));
             Assert.That(registrations, Does.Contain("nameof(OpportunityDetailPage)"));
             Assert.That(registrations, Does.Contain("nameof(RegistrationPage)"));
             Assert.That(registrationForm, Does.Contain("//MyRegistrationsPage"));
+        });
+    }
+
+    [Test]
+    public void OpportunityCatalogHasNoCreateUpdateOrDeleteControls()
+    {
+        var service = TestPaths.Read(
+            "VolunteerConnect",
+            "Services",
+            "VolunteerDataService.cs");
+        var opportunitiesPage = TestPaths.Read(
+            "VolunteerConnect",
+            "Views",
+            "OpportunitiesPage.xaml");
+        var detailsPage = TestPaths.Read(
+            "VolunteerConnect",
+            "Views",
+            "OpportunityDetailPage.xaml");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(service, Does.Not.Contain("SaveOpportunityAsync"));
+            Assert.That(service, Does.Not.Contain("DeleteOpportunityAsync"));
+            Assert.That(opportunitiesPage, Does.Not.Contain("Add opportunity"));
+            Assert.That(detailsPage, Does.Not.Contain("Edit opportunity"));
+            Assert.That(detailsPage, Does.Not.Contain("Delete opportunity"));
         });
     }
 }
@@ -656,29 +664,22 @@ public sealed class AppiumUserInterfaceTests
     }
 
     [Test]
-    public void NavigatesToOpportunityForm()
+    public void BrowsesSeededOpportunities()
     {
         AssertVisibleText("VolunteerConnect");
+        AssertVisibleText("Community Garden Working Bee");
         TapText("Browse opportunities");
         AssertVisibleText("Volunteer opportunities");
-
-        TapText("Add opportunity");
-        AssertVisibleText("Add opportunity");
-
-        _driver.Navigate().Back();
-        AssertVisibleText("Volunteer opportunities");
+        AssertVisibleText("Community Garden Working Bee");
     }
 
     [Test]
-    public void ShowsOpportunityValidation()
+    public void OpensSeededOpportunityDetails()
     {
         TapText("Browse opportunities");
-        TapText("Add opportunity");
-        TapText("Save opportunity");
-
-        AssertVisibleText("Check the opportunity");
-        AssertVisibleText("Enter a title.");
-        TapText("OK");
+        TapText("View details");
+        AssertVisibleText("Volunteer requirements");
+        AssertVisibleText("Register interest");
     }
 
     private void TapText(string text)

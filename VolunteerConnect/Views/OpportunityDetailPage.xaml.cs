@@ -64,40 +64,4 @@ public partial class OpportunityDetailPage : ContentPage, IQueryAttributable
         }
     }
 
-    private async void OnEditClicked(object sender, EventArgs e)
-    {
-        if (_opportunity is not null)
-        {
-            await Shell.Current.GoToAsync(
-                $"{nameof(OpportunityFormPage)}?opportunityId={_opportunity.Id}");
-        }
-    }
-
-    private async void OnDeleteClicked(object sender, EventArgs e)
-    {
-        if (_opportunity is null)
-        {
-            return;
-        }
-
-        var shouldDelete = await DisplayAlert(
-            "Delete opportunity?",
-            "This also deletes registrations linked to this opportunity.",
-            "Delete",
-            "Cancel");
-        if (!shouldDelete)
-        {
-            return;
-        }
-
-        try
-        {
-            await App.DataService.DeleteOpportunityAsync(_opportunity.Id);
-            await Shell.Current.GoToAsync("//OpportunitiesPage");
-        }
-        catch (Exception exception)
-        {
-            await DisplayAlert("Unable to delete", exception.Message, "OK");
-        }
-    }
 }

@@ -37,13 +37,6 @@
                    FontAttributes="Bold" />
             <Label Text="{Binding IsAvailable, StringFormat='Open for registrations: {0}'}" />
             <Button x:Name="RegisterButton" Text="Register interest" Clicked="OnRegisterClicked" />
-            <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
-                <Button Text="Edit opportunity" Clicked="OnEditClicked" />
-                <Button Grid.Column="1"
-                        Text="Delete opportunity"
-                        BackgroundColor="#B3261E"
-                        Clicked="OnDeleteClicked" />
-            </Grid>
         </VerticalStackLayout>
     </ScrollView>
 </ContentPage>
