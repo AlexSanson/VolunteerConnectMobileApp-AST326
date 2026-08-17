@@ -1,5 +1,5 @@
 // Run 'dotnet test VolunteerConnect.Tests\VolunteerConnect.Tests.csproj' in console to start tests
-// Testing has been made with the help of AI
+// Testing has been made with the help of AI (Mostly the database testing)
 using System.Runtime.CompilerServices;
 
 #if VOLUNTEERCONNECT_TESTS
@@ -137,6 +137,24 @@ public sealed class OpportunitySeedDataTests
             Assert.That(opportunities.Select(opportunity => opportunity.Requirements), Is.All.Not.Empty);
             Assert.That(opportunities.Select(opportunity => opportunity.AvailablePlaces), Is.All.GreaterThanOrEqualTo(0));
         });
+    }
+
+    [TestCase(true, 1, true)]
+    [TestCase(true, 0, false)]
+    [TestCase(true, -1, false)]
+    [TestCase(false, 1, false)]
+    public void ReportsWhetherRegistrationsAreOpen(
+        bool isAvailable,
+        int availablePlaces,
+        bool expected)
+    {
+        var opportunity = new VolunteerOpportunities
+        {
+            IsAvailable = isAvailable,
+            AvailablePlaces = availablePlaces
+        };
+
+        Assert.That(opportunity.IsOpenForRegistrations, Is.EqualTo(expected));
     }
 }
 
@@ -338,8 +356,9 @@ public sealed class VolunteerDataServiceTests
         Assert.That(exception!.Message, Does.Contain("no places available"));
         Assert.That(await service.GetRegistrationsAsync(), Has.Count.EqualTo(1));
         Assert.That(
-            (await service.GetOpportunityAsync(opportunity.Id))?.AvailablePlaces,
-            Is.Zero);
+            await service.GetOpportunityAsync(opportunity.Id),
+            Has.Property(nameof(VolunteerOpportunities.AvailablePlaces)).Zero
+                .And.Property(nameof(VolunteerOpportunities.IsOpenForRegistrations)).False);
     }
 
     [Test]

@@ -12,7 +12,7 @@ public class VolunteerOpportunities
             SeedKey = "community-garden-working-bee",
             Title = "Community Garden Working Bee",
             Category = "Environment",
-            Date = new DateTime(2030, 3, 9),
+            Date = new DateTime(2026, 10, 9),
             Time = new TimeSpan(9, 0, 0),
             Location = "Riverside Community Garden",
             Description = "Help prepare garden beds and tidy the community garden.",
@@ -26,7 +26,7 @@ public class VolunteerOpportunities
             SeedKey = "food-parcel-packing",
             Title = "Food Parcel Packing",
             Category = "Community support",
-            Date = new DateTime(2030, 3, 16),
+            Date = new DateTime(2026, 8, 29),
             Time = new TimeSpan(10, 0, 0),
             Location = "Central Community Hub",
             Description = "Sort donated groceries and pack food parcels.",
@@ -40,7 +40,7 @@ public class VolunteerOpportunities
             SeedKey = "coastal-cleanup-morning",
             Title = "Coastal Cleanup Morning",
             Category = "Environment",
-            Date = new DateTime(2030, 3, 23),
+            Date = new DateTime(2027, 3, 23),
             Time = new TimeSpan(8, 30, 0),
             Location = "Harbour Beach Reserve",
             Description = "Collect litter from the beach and record the types of waste found.",
@@ -54,7 +54,7 @@ public class VolunteerOpportunities
             SeedKey = "library-reading-buddy",
             Title = "Library Reading Buddy",
             Category = "Education",
-            Date = new DateTime(2030, 3, 30),
+            Date = new DateTime(2026, 11, 30),
             Time = new TimeSpan(13, 0, 0),
             Location = "Northshore Library",
             Description = "Help a child with reading and learning to build confidence with books.",
@@ -90,4 +90,7 @@ public class VolunteerOpportunities
     public string ImageName { get; set; } = string.Empty;
 
     public bool IsAvailable { get; set; }
+
+    [Ignore]
+    public bool IsOpenForRegistrations => IsAvailable && AvailablePlaces > 0;
 }

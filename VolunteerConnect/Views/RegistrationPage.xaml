@@ -16,8 +16,8 @@
                 </VerticalStackLayout>
             </Border>
 
-            <Label Text="Preferred name *" />
-            <Entry x:Name="PreferredNameEntry" Placeholder="Preferred name" />
+            <Label Text="Full Name *" />
+            <Entry x:Name="PreferredNameEntry" Placeholder="Full name" />
 
             <Label Text="Email address or phone number *" />
             <Entry x:Name="ContactDetailEntry" Placeholder="Contact information" />

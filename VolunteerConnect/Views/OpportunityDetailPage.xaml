@@ -35,7 +35,7 @@
 
             <Label Text="{Binding AvailablePlaces, StringFormat='Places available: {0}'}"
                    FontAttributes="Bold" />
-            <Label Text="{Binding IsAvailable, StringFormat='Open for registrations: {0}'}" />
+            <Label Text="{Binding IsOpenForRegistrations, StringFormat='Open for registrations: {0}'}" />
             <Button x:Name="RegisterButton" Text="Register interest" Clicked="OnRegisterClicked" />
         </VerticalStackLayout>
     </ScrollView>

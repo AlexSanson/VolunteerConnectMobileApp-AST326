@@ -10,13 +10,13 @@
             <Label Text="Privacy information" FontSize="28" FontAttributes="Bold" />
 
             <Label Text="What information is collected?" FontSize="18" FontAttributes="Bold" />
-            <Label Text="The registration form collects a preferred name, email address or phone number, availability, an optional note, and privacy consent." />
+            <Label Text="The registration form collects a name, email address or phone number, availability, and a optional note." />
 
             <Label Text="Why is it collected?" FontSize="18" FontAttributes="Bold" />
             <Label Text="It is used to identify and manage a volunteer's interest in the selected opportunity." />
 
             <Label Text="How is it used?" FontSize="18" FontAttributes="Bold" />
-            <Label Text="The information is shown only on the My registrations page in this prototype." />
+            <Label Text="The information is shown only on the My registrations page." />
 
             <Label Text="Where is it stored?" FontSize="18" FontAttributes="Bold" />
             <Label Text="Information is stored in a local SQLite database on this device and remains there when the app closes. It is not sent to a server." />
