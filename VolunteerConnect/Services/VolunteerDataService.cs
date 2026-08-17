@@ -6,6 +6,13 @@ namespace VolunteerConnect.Services;
 public sealed class VolunteerDataService : IAsyncDisposable
 {
     private const string DatabaseFilename = "VolunteerConnect.db3";
+    private const string ResetRegistrationSequenceSql =
+        """
+        UPDATE sqlite_sequence
+        SET seq = 0
+        WHERE name = 'VolunteerRegistrations'
+          AND NOT EXISTS (SELECT 1 FROM VolunteerRegistrations)
+        """;
 
     private readonly SQLiteAsyncConnection _database;
     private readonly SemaphoreSlim _initializationLock = new(1, 1);
@@ -44,6 +51,7 @@ public sealed class VolunteerDataService : IAsyncDisposable
             await SwitchLegacyTablesAsync();
             await _database.CreateTableAsync<VolunteerOpportunities>();
             await _database.CreateTableAsync<VolunteerRegistration>();
+            await _database.ExecuteAsync(ResetRegistrationSequenceSql);
             await SeedOpportunitiesAsync();
             _isInitialized = true;
         }
@@ -167,6 +175,8 @@ public sealed class VolunteerDataService : IAsyncDisposable
                 opportunity.AvailablePlaces++;
                 connection.Update(opportunity);
             }
+
+            connection.Execute(ResetRegistrationSequenceSql);
         });
 
         return rowsAffected;

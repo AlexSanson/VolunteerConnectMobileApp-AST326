@@ -305,6 +305,26 @@ public sealed class VolunteerDataServiceTests
     }
 
     [Test]
+    public async Task ResetsRegistrationIdAfterLastRegistrationIsDeleted()
+    {
+        var service = _database.CreateService();
+        var opportunity = await GetSeededOpportunityAsync(service, 0);
+        var firstRegistration = CreateRegistration(opportunity.Id, "John Doe");
+        await service.SaveRegistrationAsync(firstRegistration);
+
+        Assert.That(firstRegistration.Id, Is.EqualTo(1));
+        Assert.That(
+            await service.DeleteRegistrationAsync(firstRegistration.Id),
+            Is.EqualTo(1));
+        Assert.That(await service.GetRegistrationsAsync(), Is.Empty);
+
+        var nextRegistration = CreateRegistration(opportunity.Id, "Jane Doe");
+        await service.SaveRegistrationAsync(nextRegistration);
+
+        Assert.That(nextRegistration.Id, Is.EqualTo(1));
+    }
+
+    [Test]
     public async Task RejectsFullOpportunity()
     {
         var service = _database.CreateService();
